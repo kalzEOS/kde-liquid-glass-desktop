@@ -16,9 +16,13 @@ ROOT = Path(__file__).resolve().parents[1]
 STATE_REL = Path(".local/state/kde-liquid-glass/installer-state.json")
 DEFAULT_PLASMA_BASE = Path("/usr/share/plasma/desktoptheme/klassy-dark")
 try:
+    from .appearance import APPEARANCE_SELECTIONS, KONSOLE_DEFAULT, validate_activation
     from .plasma_theme import generate_themes
+    from .sources import download_pinned_source
 except ImportError:  # Direct `python3 installer/kde_glass.py` execution.
+    from appearance import APPEARANCE_SELECTIONS, KONSOLE_DEFAULT, validate_activation
     from plasma_theme import generate_themes
+    from sources import download_pinned_source
 
 COMPONENTS = {
     "glass-style": {"configs": [("configs/glassrc", ".config/glassrc")]},
@@ -28,7 +32,10 @@ COMPONENTS = {
         ("assets/color-schemes/GlassDarkCustom.colors", ".local/share/color-schemes/GlassDarkCustom.colors"),
         ("assets/color-schemes/GlassLightCustom.colors", ".local/share/color-schemes/GlassLightCustom.colors"),
     ]},
-    "konsole": {"files": [("assets/konsole/Glassy.colorscheme", ".local/share/konsole/Glassy.colorscheme")]},
+    "konsole": {"files": [
+        ("assets/konsole/Glassy.colorscheme", ".local/share/konsole/Glassy.colorscheme"),
+        ("assets/konsole/Glassy.profile", ".local/share/konsole/Glassy.profile"),
+    ]},
     "plasma-theme": {"generated": True},
 }
 
@@ -113,6 +120,10 @@ def install(
     dry_run: bool,
     plasma_source: Path | None = None,
     plasma_base: Path = DEFAULT_PLASMA_BASE,
+    activate: bool = False,
+    variant: str = "light",
+    download_sources: bool = False,
+    source_cache: Path | None = None,
 ) -> int:
     state_path = root / STATE_REL
     ensure_no_symlink_path(root, STATE_REL)
@@ -123,20 +134,51 @@ def install(
         for source_name, _ in spec.get("configs", []) + spec.get("files", []):
             if not (ROOT / source_name).is_file():
                 raise RuntimeError(f"Required project file is missing: {source_name}")
+    if activate:
+        validate_activation(selected, variant)
     generated_plasma = {}
     if "plasma-theme" in selected:
         if plasma_source is None:
-            raise RuntimeError("plasma-theme needs --plasma-source pointing to the clean pinned upstream checkout")
-        generated_plasma = generate_themes(plasma_base, plasma_source, ROOT / "assets/plasma")
+            if not download_sources:
+                raise RuntimeError("plasma-theme needs --plasma-source or --download-sources")
+            cache = source_cache or (Path.home() / ".cache/kde-liquid-glass/sources")
+            plasma_source = download_pinned_source(cache, dry_run)
+        if plasma_source is not None:
+            generated_plasma = generate_themes(plasma_base, plasma_source, ROOT / "assets/plasma")
+        else:
+            print("[dry-run] generate klassy-glass and klassy-glass-light from the pinned source after download")
     entries: list[dict] = []
-    for component in selected:
-        spec = COMPONENTS[component]
-        for source_name, target_name in spec.get("configs", []):
-            source = ROOT / source_name
+
+    def merge_managed_config(
+        target_name: str,
+        desired: dict[tuple[str, str], str],
+        label: str = "appearance selections",
+    ) -> None:
+        target = root / target_name
+        ensure_no_symlink_path(root, Path(target_name))
+        if target.exists() and not target.is_file():
+            raise RuntimeError(f"Refusing to replace non-file target: {target_name}")
+        existed = target.is_file()
+        before_text = target.read_text(encoding="utf-8") if existed else ""
+        current = parse_ini_text(before_text)
+        updates = []
+        after_text = before_text
+        for (section, key), value in desired.items():
+            updates.append({"section": section, "key": key, "before": current.get((section, key)), "installed": value})
+            after_text = update_ini(after_text, section, key, value)
+        if after_text != before_text:
+            print(f"{'[dry-run] ' if dry_run else ''}merge {label} -> {target_name}")
+            write_bytes(target, after_text.encode(), dry_run)
+        entries.append({"kind": "config", "target": target_name, "existed": existed, "keys": updates})
+
+    def merge_selections(selections: dict[str, dict[tuple[str, str], str]]) -> None:
+        plans = []
+        for target_name, desired in selections.items():
             target = root / target_name
             ensure_no_symlink_path(root, Path(target_name))
-            desired = load_desired(source)
-            existed = target.exists()
+            if target.exists() and not target.is_file():
+                raise RuntimeError(f"Refusing to replace non-file target: {target_name}")
+            existed = target.is_file()
             before_text = target.read_text(encoding="utf-8") if existed else ""
             current = parse_ini_text(before_text)
             updates = []
@@ -144,10 +186,26 @@ def install(
             for (section, key), value in desired.items():
                 updates.append({"section": section, "key": key, "before": current.get((section, key)), "installed": value})
                 after_text = update_ini(after_text, section, key, value)
-            if after_text != before_text:
-                print(f"{'[dry-run] ' if dry_run else ''}merge {source_name} -> {target_name}")
-                write_bytes(target, after_text.encode(), dry_run)
-            entries.append({"kind": "config", "target": target_name, "existed": existed, "keys": updates})
+            entries.append({"kind": "config", "phase": "selection", "target": target_name, "existed": existed, "keys": updates})
+            plans.append((target_name, target, before_text, after_text, desired))
+
+        if not dry_run:
+            state_path.parent.mkdir(parents=True, exist_ok=True)
+            state_path.write_text(json.dumps({"version": 1, "entries": entries}, indent=2) + "\n", encoding="utf-8")
+        for target_name, target, before_text, after_text, desired in plans:
+            if after_text == before_text:
+                continue
+            print(f"{'[dry-run] ' if dry_run else ''}merge appearance selections -> {target_name}")
+            if dry_run:
+                for (section, key), value in desired.items():
+                    print(f"[dry-run] set {target_name} [{section}] {key}={value}")
+            write_bytes(target, after_text.encode(), dry_run)
+
+    for component in selected:
+        spec = COMPONENTS[component]
+        for source_name, target_name in spec.get("configs", []):
+            source = ROOT / source_name
+            merge_managed_config(target_name, load_desired(source), label=source_name)
         for source_name, target_name in spec.get("files", []):
             source = ROOT / source_name
             target = root / target_name
@@ -171,6 +229,11 @@ def install(
                     print(f"{'[dry-run] ' if dry_run else ''}generate {target_name}")
                     write_bytes(target, incoming, dry_run)
                 entries.append({"kind": "file", "target": target_name, "before": original.hex() if original is not None else None, "installed_sha256": digest(incoming)})
+    selections = dict(KONSOLE_DEFAULT) if "konsole" in selected else {}
+    if activate:
+        selections.update(APPEARANCE_SELECTIONS[variant])
+    if selections:
+        merge_selections(selections)
     if not dry_run:
         state_path.parent.mkdir(parents=True, exist_ok=True)
         state_path.write_text(json.dumps({"version": 1, "entries": entries}, indent=2) + "\n", encoding="utf-8")
@@ -187,21 +250,32 @@ def uninstall(root: Path, dry_run: bool) -> int:
     state = json.loads(state_path.read_text(encoding="utf-8"))
     if state.get("version") != 1:
         raise RuntimeError("Unsupported installation-state version")
+    entries = state["entries"]
+    pending: dict[int, dict] = {index: entry for index, entry in enumerate(entries)}
+    selection_conflicts = 0
     conflicts = 0
-    for entry in reversed(state["entries"]):
+
+    def restore(index: int, entry: dict) -> int:
         target = root / entry["target"]
         ensure_no_symlink_path(root, Path(entry["target"]))
         if entry["kind"] == "config":
             if not target.is_file():
-                continue
+                pending.pop(index, None)
+                return 0
             original_text = target.read_text(encoding="utf-8")
             content = original_text
             values = parse_ini_text(content)
+            unresolved = []
+            found_conflicts = 0
             for item in reversed(entry["keys"]):
                 key = (item["section"], item["key"])
-                if values.get(key) != item["installed"]:
+                current = values.get(key)
+                if current == item["before"]:
+                    continue
+                if current != item["installed"]:
                     print(f"conflict, left unchanged: {entry['target']} [{key[0]}] {key[1]}")
-                    conflicts += 1
+                    unresolved.insert(0, item)
+                    found_conflicts += 1
                     continue
                 content = update_ini(content, *key, item["before"])
                 values = parse_ini_text(content)
@@ -211,14 +285,19 @@ def uninstall(root: Path, dry_run: bool) -> int:
                 else:
                     target.write_text(content, encoding="utf-8")
             print(f"{'[dry-run] ' if dry_run else ''}restore managed keys in {entry['target']}")
+            if unresolved:
+                pending[index] = {**entry, "keys": unresolved}
+            else:
+                pending.pop(index, None)
+            return found_conflicts
         else:
             if not target.is_file():
-                continue
+                pending.pop(index, None)
+                return 0
             current = target.read_bytes()
             if digest(current) != entry["installed_sha256"]:
                 print(f"conflict, left unchanged: {entry['target']} was edited after installation")
-                conflicts += 1
-                continue
+                return 1
             previous = bytes.fromhex(entry["before"]) if entry["before"] is not None else None
             print(f"{'[dry-run] ' if dry_run else ''}restore {entry['target']}")
             if not dry_run:
@@ -226,11 +305,30 @@ def uninstall(root: Path, dry_run: bool) -> int:
                     target.unlink()
                 else:
                     target.write_bytes(previous)
+            pending.pop(index, None)
+            return 0
+
+    selection_indices = [i for i, entry in enumerate(entries) if entry.get("phase") == "selection"]
+    for index in reversed(selection_indices):
+        selection_conflicts += restore(index, entries[index])
+    if selection_conflicts:
+        conflicts += selection_conflicts
+        if not dry_run:
+            state_path.write_text(json.dumps({"version": 1, "entries": [pending[i] for i in sorted(pending)]}, indent=2) + "\n", encoding="utf-8")
+        print("appearance selection conflict(s): resolve them before removing managed theme assets")
+        return 1
+
+    for index in range(len(entries) - 1, -1, -1):
+        if index in selection_indices or index not in pending:
+            continue
+        conflicts += restore(index, entries[index])
     if conflicts == 0:
         print(f"{'[dry-run] ' if dry_run else ''}remove installation state")
         if not dry_run:
             state_path.unlink()
     else:
+        if not dry_run:
+            state_path.write_text(json.dumps({"version": 1, "entries": [pending[i] for i in sorted(pending)]}, indent=2) + "\n", encoding="utf-8")
         print(f"{conflicts} conflict(s): resolve them, then run uninstall again")
     return 1 if conflicts else 0
 
@@ -276,9 +374,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--uninstall", action="store_true", help="restore files recorded by a prior install")
     parser.add_argument("--components", help="comma-separated component names; omit for interactive selection")
     parser.add_argument("--plasma-source", type=Path, help="clean plasma-liquid-glass checkout at the audited revision")
+    parser.add_argument("--download-sources", action="store_true", help="download required pinned upstream sources into the user cache")
+    parser.add_argument("--source-cache", type=Path, help="cache directory for downloaded upstream checkouts")
     parser.add_argument("--plasma-base", type=Path, default=DEFAULT_PLASMA_BASE, help="installed Klassy Dark base theme")
     parser.add_argument("--root", type=Path, default=Path.home(), help="target home directory (for isolated testing)")
     parser.add_argument("--dry-run", action="store_true", help="show actions without changing files")
+    activation = parser.add_mutually_exclusive_group()
+    activation.add_argument("--activate", dest="activate", action="store_true", help="activate Glass style, color scheme, Plasma theme, and Klassy decoration")
+    activation.add_argument("--no-activate", dest="activate", action="store_false", help="install assets without changing global appearance selections")
+    parser.set_defaults(activate=None)
+    parser.add_argument("--variant", choices=("light", "dark"), default="light", help="appearance variant used with --activate")
     parser.add_argument("--skip-compatibility", action="store_true", help="skip KWin version detection after checking compatibility manually")
     args = parser.parse_args(argv)
     try:
@@ -288,11 +393,36 @@ def main(argv: list[str] | None = None) -> int:
         if not selected or any(name not in COMPONENTS for name in selected):
             raise ValueError("Choose one or more valid components")
         plasma_source = args.plasma_source
+        if args.download_sources and "plasma-theme" not in selected:
+            raise ValueError("--download-sources requires the plasma-theme component")
+        if args.download_sources and plasma_source is not None:
+            raise ValueError("Choose either --plasma-source or --download-sources")
         if "plasma-theme" in selected and plasma_source is None:
-            answer = input("Path to the clean pinned plasma-liquid-glass checkout: ").strip()
-            plasma_source = Path(answer) if answer else None
+            if args.download_sources:
+                pass
+            elif args.components is None:
+                answer = input("Path to the clean pinned checkout, or blank to download it: ").strip()
+                if answer:
+                    plasma_source = Path(answer)
+                else:
+                    args.download_sources = input("Download the pinned Plasma Liquid Glass source now? [y/N]: ").strip().lower() in {"y", "yes"}
+                    if not args.download_sources:
+                        raise ValueError("Provide --plasma-source or choose --download-sources")
+            else:
+                raise ValueError("plasma-theme needs --plasma-source or --download-sources")
+        activate = args.activate
+        if activate is None:
+            activation_components = {"glass-style", "klassy", "color-schemes", "plasma-theme"}
+            if args.components is None and activation_components.issubset(selected):
+                activate = input("Activate the Glass appearance selections now? [y/N]: ").strip().lower() in {"y", "yes"}
+            else:
+                activate = False
         check_compatibility(selected, args.skip_compatibility)
-        return install(args.root.resolve(), list(dict.fromkeys(selected)), args.dry_run, plasma_source, args.plasma_base)
+        return install(
+            args.root.resolve(), list(dict.fromkeys(selected)), args.dry_run,
+            plasma_source, args.plasma_base, activate, args.variant,
+            args.download_sources, args.source_cache,
+        )
     except (OSError, ValueError, RuntimeError, json.JSONDecodeError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

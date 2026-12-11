@@ -20,7 +20,15 @@ The two optional patches address separate code paths: QQC2 standard menus and Ki
 
 ## Installer reports a conflict
 
-The installer detected a key or file that changed after installation. It leaves that changed item alone. Review it manually, preserve any desired edit, then rerun uninstall. State is under `~/.local/state/kde-liquid-glass/installer-state.json`.
+The installer detected a key or file that changed after installation. It leaves that changed item alone. For a global appearance selector or Konsole default-profile conflict, it pauses asset removal so the selected theme/profile remains available. Review the choice, keep or restore a valid selection, then rerun uninstall. Successfully restored keys are removed from pending state. State is under `~/.local/state/kde-liquid-glass/installer-state.json`.
+
+## Pinned source download or generation fails
+
+`--download-sources` fetches only the recorded Plasma Liquid Glass commit. Check network access and Git availability. An invalid or edited cached checkout is never replaced automatically; use a new `--source-cache` path or remove that cache entry after reviewing it. A dry run only previews a download when the checkout is not already cached.
+
+## Konsole does not use Glassy
+
+The `konsole` component creates `~/.local/share/konsole/Glassy.profile`, installs its `Glassy.colorscheme`, and sets `DefaultProfile=Glassy.profile` in `konsolerc`. Existing Konsole windows keep their current profile until reopened. During uninstall, the prior default is restored before the profile is removed.
 
 ## Light and dark colors are inconsistent
 

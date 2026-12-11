@@ -9,7 +9,7 @@ A modular KDE Plasma 6 desktop customization built around the KWin Glass composi
 ## What is included
 
 - Allowlisted Glass, Klassy, and KWin configuration values observed on the reference desktop.
-- The actual dark and light color schemes and the Konsole Glassy scheme.
+- The actual dark and light color schemes and a dedicated Konsole Glassy profile/scheme.
 - A modular user-local installer/uninstaller with dry-run, per-component selection, backups, and conflict-aware restoration.
 - Optional manual Qt Quick and Kirigami menu fixes. System files are never changed by the installer.
 - A notification-only Pacman hook. It never reapplies patches.
@@ -33,7 +33,9 @@ python3 installer/kde_glass.py --dry-run
 python3 installer/kde_glass.py
 ```
 
-The installer prompts for components. To select them directly, pass `--components glass-style,klassy,kwin-glass,color-schemes,konsole,plasma-theme --plasma-source /path/to/clean/pinned/plasma-liquid-glass`. Plasma theme generation uses `/usr/share/plasma/desktoptheme/klassy-dark` by default. It refuses an unpinned/dirty source checkout, unexpected input hashes, or artwork structures that differ from the audit. The KWin component checks that KWin 6 is detectable; you must still confirm the installed Glass effect was built for that exact KWin version. It writes only user-local settings and files. For an isolated test, pass `--root /tmp/kde-glass-test-home`.
+The installer prompts for components. To select them directly, pass `--components glass-style,klassy,kwin-glass,color-schemes,konsole,plasma-theme --download-sources`. It fetches the pinned Plasma Liquid Glass revision into `~/.cache/kde-liquid-glass/sources/`; an existing checkout can be supplied with `--plasma-source`. Plasma theme generation uses `/usr/share/plasma/desktoptheme/klassy-dark` by default and rejects unpinned/dirty sources, unexpected hashes, and incompatible artwork. The KWin component checks that KWin 6 is detectable; you must still confirm the installed Glass effect was built for that exact KWin version.
+
+Global appearance activation is opt-in: add `--activate --variant light` or `--activate --variant dark`. It selects Glass, the matching custom colors, generated Plasma theme, and Klassy decoration. Activation requires the `glass-style`, `klassy`, `color-schemes`, and `plasma-theme` components; the interactive installer asks before changing these selections. Selecting `konsole` installs a dedicated `Glassy.profile` and scheme and makes that profile Konsole's default, including on accounts without existing custom profiles. The previous default profile and global appearance selections are backed up and restored before managed theme assets are removed. For an isolated test, pass `--root /tmp/kde-glass-test-home`.
 
 To restore managed settings and files:
 

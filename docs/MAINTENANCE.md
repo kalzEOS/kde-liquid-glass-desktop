@@ -1,6 +1,6 @@
 # Maintenance and recovery
 
-The user-local installer owns only its recorded configuration keys and individual scheme files. Run `python3 installer/kde_glass.py --uninstall --dry-run` to preview restoration, then omit `--dry-run` to restore. If a file/key changed after installation, the uninstaller reports a conflict and leaves that value alone. Resolve it manually and run uninstall again.
+The user-local installer owns only its recorded configuration keys and individual scheme/profile files. Run `python3 installer/kde_glass.py --uninstall --dry-run` to preview restoration, then omit `--dry-run` to restore. It restores saved global appearance selectors and the prior Konsole default profile before removing their referenced assets. If a selector changed after installation, it leaves that value alone and pauses asset removal; resolve it and rerun uninstall. State is updated after successful restoration so already restored keys are not reported as conflicts on the next run. Other changed keys/files are also left intact and reported.
 
 The optional QQC2 and Kirigami patches affect distribution-owned system files. Package upgrades can replace them. Never reinstall an old compiled library over a newer KDE package, even when the filename is unchanged.
 
@@ -22,5 +22,7 @@ Restore the user-local settings through the project uninstaller, or use the back
 - Runtime loaded-effect state was not inspectable during collection because session D-Bus access was denied. `kwinrc` only confirms Glass is configured on.
 - Plasma theme generation requires the exact pinned, clean upstream checkout and the installed Klassy Dark base; incompatible source artwork is rejected.
 - KWin Glass and Glass application-style installed source revisions/packages remain unverified.
-- Clean-account and VM appearance/performance checks have not been completed.
+- The earlier clean-account installation and appearance test completed successfully on CachyOS with existing system dependencies. The new optional activation, source download, and Konsole profile changes still need a fresh clean-account retest; a separate VM/performance check also remains outstanding.
+- Automatic source download covers the pinned Plasma Liquid Glass checkout; it requires network access and leaves its verified checkout in the user's cache.
+- Uninstall leaves the pinned source cache in place; it is separate from installed desktop assets and can be removed manually from the documented cache path.
 - Transparent surfaces can reduce contrast; Qt Quick popup opacity does not provide independent backdrop blur; some apps do not use the Glass Qt Widgets style.

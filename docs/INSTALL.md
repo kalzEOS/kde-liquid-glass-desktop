@@ -16,28 +16,36 @@ Then run interactively:
 python3 installer/kde_glass.py
 ```
 
-Choose one or more components: `glass-style`, `klassy`, `kwin-glass`, `color-schemes`, `konsole`, and `plasma-theme`. Selecting `kwin-glass` triggers a KWin 6 major-version check; it cannot verify the installed Glass plugin's exact ABI. Confirm that effect was built for your exact KWin version. `--skip-compatibility` is available only after you verify this yourself. The installer merges only keys shipped in the config snippets, writes individual scheme files, and stores backups/restore data under `~/.local/state/kde-liquid-glass/`.
+Choose one or more components: `glass-style`, `klassy`, `kwin-glass`, `color-schemes`, `konsole`, and `plasma-theme`. Selecting `kwin-glass` triggers a KWin 6 major-version check; it cannot verify the installed Glass plugin's exact ABI. Confirm that effect was built for your exact KWin version. `--skip-compatibility` is available only after you verify this yourself. The installer merges only allowlisted keys, writes individual scheme/profile files, and stores backups/restore data under `~/.local/state/kde-liquid-glass/`.
 
 ### Generate the Plasma themes
 
 The `plasma-theme` component copies the installed `/usr/share/plasma/desktoptheme/klassy-dark` base into user-local `klassy-glass` and `klassy-glass-light` themes. It then replaces the `widgets/` and `translucent/widgets/` panel artwork with the verified upstream file and generates the popup artwork from the pinned source. The `solid/` and `opaque/` panel assets remain from Klassy. Colors and metadata come from the four small templates under `assets/plasma/`.
 
-Provide a clean checkout of [Plasma Liquid Glass](https://github.com/artyommargaryan/plasma-liquid-glass) at revision `b03d2ee9bbdbfbb0e5b58de9011bc75d60862c11`:
+Provide a clean checkout of [Plasma Liquid Glass](https://github.com/artyommargaryan/plasma-liquid-glass) at revision `b03d2ee9bbdbfbb0e5b58de9011bc75d60862c11`, or ask the installer to fetch that exact revision:
 
 ```sh
 python3 installer/kde_glass.py --components plasma-theme --plasma-source /path/to/clean/pinned/plasma-liquid-glass --dry-run
 python3 installer/kde_glass.py --components plasma-theme --plasma-source /path/to/clean/pinned/plasma-liquid-glass
+python3 installer/kde_glass.py --components plasma-theme --download-sources --dry-run
+python3 installer/kde_glass.py --components plasma-theme --download-sources
 ```
 
-The generator checks the checkout origin, revision, clean state, GPL-3.0 license text, panel/dialog SHA-256 values, base theme metadata, and an exact eight-file Klassy base whitelist. It also validates the SVG structure and exact target pattern counts. It stops on any mismatch. It includes the source license and an attribution notice in each generated theme. It does not modify the upstream checkout or the system base theme.
+Downloaded checkouts are cached under `~/.cache/kde-liquid-glass/sources/`; override this with `--source-cache`. A dry run never downloads or writes the cache. If the pinned checkout is not cached, it previews the download and notes that full artwork validation/generation will run after fetching. The generator checks checkout origin/revision/clean state, GPL-3.0 license text, artwork hashes, base metadata and its exact eight-file whitelist, SVG structure, and target-pattern counts. It stops on any mismatch and includes the upstream license and attribution in each generated theme. It does not modify the upstream checkout or system base theme.
+
+### Appearance activation and Konsole profile
+
+Global desktop activation is opt-in. The interactive installer asks; command-line use can pass `--activate --variant light` or `--activate --variant dark`. Activation requires `glass-style`, `klassy`, `color-schemes`, and `plasma-theme`. It changes only these recorded selections: Glass application style, the matching custom color scheme, the matching generated Plasma theme, and Klassy window decoration. `--no-activate` leaves the global selections unchanged. Before changing them, the installer records the old key values, including keys that were absent.
+
+Selecting the `konsole` component installs `Glassy.colorscheme` and the small `Glassy.profile` based on Konsole's built-in fallback profile, then sets `konsolerc`'s default profile to `Glassy.profile`. It creates the user profile directory when needed and snapshots the previous default profile; other profiles and profile settings are not exported. Konsole stores user profiles in its local data directory and uses the configured default profile for new windows/tabs ([Konsole handbook](https://docs.kde.org/stable_kf6/en/konsole/konsole/profiles.html), [KConfig profile notes](https://docs.getbor.dev/policy-types/kconfig/)).
 
 For an isolated review, set a temporary target home with `--root /tmp/kde-glass-test-home`. The automated checks use temporary directories and never access the live home.
 
-If a file already exists, its exact contents are saved before replacement. On removal, configuration keys are restored individually; an asset is restored or removed only if it still matches the version installed by this project. Changed values/files are left untouched and reported as conflicts. Resolve the conflict and run uninstall again.
+If a file already exists, its exact contents are saved before replacement. On removal, global appearance and Konsole default selections are restored first. If one has changed since installation, the uninstaller leaves it untouched, retains state, and pauses before removing theme/profile assets. Restore the installed selection or choose another valid selection, then rerun uninstall. Other configuration keys are restored individually; an asset is restored or removed only if it still matches the version installed by this project. Changed values/files are left untouched and reported as conflicts.
 
 ## 2. Select appearance in System Settings
 
-In System Settings, select Glass as Application Style, Klassy as Window Decorations, and the matching Glass Custom color scheme. Choose `Glassy` for the Konsole profile. Current global selections are Glass style, `GlassLightCustom` colors, Breeze icons, Klassy decoration, and `klassy-glass-light` Plasma theme. The installer does not change these global selections. Enable the KWin **Glass** effect and disable stock Blur only if those are the settings you intend. The exported config sets these two plugin flags, but installed configurations can have other effects enabled; review `kwinrc` before applying. The installer generates the Plasma artwork from the verified source checkout. It leaves panel layouts alone.
+Without `--activate`, select Glass as Application Style, Klassy as Window Decorations, and the matching Glass Custom color scheme in System Settings. Selecting `konsole` sets `Glassy` as the default Konsole profile. Optional activation uses the matching light/dark values. Enable the KWin **Glass** effect and disable stock Blur only if those are the settings you intend. The exported config sets these two plugin flags, but installed configurations can have other effects enabled; review `kwinrc` before applying. The installer generates Plasma artwork from the verified source checkout and leaves panel layouts alone.
 
 Restart affected applications after changing their style. Log out and back in if Plasma does not refresh the styles/effect immediately.
 

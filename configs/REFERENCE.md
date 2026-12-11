@@ -7,9 +7,14 @@ These files contain only selected appearance settings. They are not complete rep
 | `~/.config/glassrc` | `[Style]` opacity keys | `~/.config/glassrc` |
 | `~/.config/klassy/klassyrc` | selected style, title bar opacity, and window-decoration keys | `~/.config/klassy/klassyrc` |
 | `~/.config/kwinrc` | `[Plugins]` Glass/stock blur toggles and `[Effect-blurplus]` | `~/.config/kwinrc` |
+| `~/.config/kdeglobals` | opt-in Glass widget style and selected custom color scheme | same file; original values stored in installer state |
+| `~/.config/plasmarc` | opt-in generated light/dark Plasma theme selection | same file; original value stored in installer state |
+| `~/.config/kwinrc` | opt-in Klassy decoration library and theme keys | same file; original values stored in installer state |
+| `~/.config/konsolerc` | selected default `Glassy.profile` when `konsole` is installed | same file; original value stored in installer state |
 | `~/.local/share/color-schemes/GlassDarkCustom.colors` | complete named color scheme | same filename under `color-schemes/` |
 | `~/.local/share/color-schemes/GlassLightCustom.colors` | complete named color scheme | same filename under `color-schemes/` |
 | `~/.local/share/konsole/Glassy.colorscheme` | complete named Konsole scheme | same filename under `konsole/` |
+| `~/.local/share/konsole/Glassy.profile` | minimal profile using the Glassy scheme and Konsole fallback defaults | same filename under `konsole/` |
 
 ## Live values recorded
 
