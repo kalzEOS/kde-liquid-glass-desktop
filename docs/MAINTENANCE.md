@@ -1,6 +1,8 @@
 # Maintenance and recovery
 
-The user-local installer owns only its recorded configuration keys and individual scheme/profile files. Run `python3 installer/kde_glass.py --uninstall --dry-run` to preview restoration, then omit `--dry-run` to restore. It restores saved global appearance selectors and the prior Konsole default profile before removing their referenced assets. If a selector changed after installation, it leaves that value alone and pauses asset removal; resolve it and rerun uninstall. State is updated after successful restoration so already restored keys are not reported as conflicts on the next run. Other changed keys/files are also left intact and reported.
+The user-local installer owns only its recorded configuration keys and individual scheme/profile files. Run `python3 installer/kde_glass.py --uninstall --dry-run` to preview restoration, then omit `--dry-run` to restore. The immutable original snapshot lives at `~/.local/state/kde-liquid-glass/original-appearance.json`; it contains a checksum, presence-aware key values, full KDE color palettes, and exact managed-file bytes, including pre-existing Konsole profiles/schemes. Each install plan is separately journaled in `installer-state.json` before writes, allowing an interrupted install to be rolled back. A later install reuses the original snapshot.
+
+Uninstall restores the original palette and global appearance selectors, KWin/Klassy/Glass settings, and Konsole default/profile appearance before removing assets. It preserves unrelated settings and post-install edits, refuses corrupt/missing snapshots, and checks that no managed selector still refers to an asset slated for removal. Conflicts leave the recovery journal and referenced assets in place for a retry. The original snapshot is retained after successful restoration. If selector recovery fails and you explicitly choose the standard fallback, use `python3 installer/kde_glass.py --uninstall --fallback-breeze`; this invokes KDE's global-theme application without requesting layout reset. Wallpaper and panel layout are outside the installer scope.
 
 The optional QQC2 and Kirigami patches affect distribution-owned system files. Package upgrades can replace them. Never reinstall an old compiled library over a newer KDE package, even when the filename is unchanged.
 
@@ -15,7 +17,7 @@ The hook only prints a reminder after matching package upgrades. It never patche
 
 ## Recovery
 
-Restore the user-local settings through the project uninstaller, or use the backups recorded in `~/.local/state/kde-liquid-glass/`. Restore only exact system-file backups made during a manual patch install, or reinstall the matching official packages. Do not reuse old backups after a package version change. Remove the optional Pacman hook only if you installed it. Log out and back in if Plasma retains a loaded style/effect.
+Restore the user-local settings through the project uninstaller, or use the validated snapshot and journal in `~/.local/state/kde-liquid-glass/`. If the original theme is unavailable, color recovery uses Breeze; the optional `--fallback-breeze` path applies the standard Breeze global theme without resetting the layout. Keep the original snapshot until the restored appearance has been checked. Restore only exact system-file backups made during a manual patch install, or reinstall the matching official packages. Do not reuse old backups after a package version change. Remove the optional Pacman hook only if you installed it. Log out and back in if Plasma retains a loaded style/effect.
 
 ## Current limitations
 

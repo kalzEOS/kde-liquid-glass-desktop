@@ -13,9 +13,16 @@ from unittest.mock import patch
 from installer import kde_glass as installer
 from installer import plasma_theme
 from installer import sources
+from installer import backup as appearance_backup
 
 
 class InstallerTests(unittest.TestCase):
+    @staticmethod
+    def _seed_breeze(root):
+        path = root / ".local/share/color-schemes/Breeze.colors"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("[General]\nName=Breeze\n\n[Colors:Window]\nBackgroundNormal=239,240,241\nForegroundNormal=35,38,39\n")
+
     def test_complete_install_and_restore_stays_inside_temporary_home(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -62,10 +69,14 @@ class InstallerTests(unittest.TestCase):
             target = root / ".local/share/konsole/Glassy.colorscheme"
             target.parent.mkdir(parents=True)
             target.write_bytes(b"previous scheme\n")
+            profile = root / ".local/share/konsole/Glassy.profile"
+            profile.write_bytes(b"[General]\nName=previous profile\n")
             installer.install(root, ["konsole"], False)
             self.assertNotEqual(target.read_bytes(), b"previous scheme\n")
+            self.assertNotEqual(profile.read_bytes(), b"[General]\nName=previous profile\n")
             installer.uninstall(root, False)
             self.assertEqual(target.read_bytes(), b"previous scheme\n")
+            self.assertEqual(profile.read_bytes(), b"[General]\nName=previous profile\n")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             target = root / ".local/share/konsole/Glassy.colorscheme"
@@ -112,7 +123,7 @@ class InstallerTests(unittest.TestCase):
                 installer.install(root, selected, True, source, base, True, "dark")
             preview = output.getvalue()
             self.assertIn("DefaultProfile=Glassy.profile", preview)
-            self.assertIn("ColorScheme=GlassDarkCustom", preview)
+            self.assertIn("apply KDE color scheme GlassDarkCustom", preview)
             self.assertIn("name=klassy-glass", preview)
             self.assertIn("Glassy.profile", preview)
             self.assertFalse(root.exists())
@@ -235,6 +246,7 @@ class InstallerTests(unittest.TestCase):
         base = Path("/usr/share/plasma/desktoptheme/klassy-dark")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+            self._seed_breeze(root)
             originals = {
                 ".config/kdeglobals": "[KDE]\nwidgetStyle=Breeze\n\n[General]\nColorScheme=Breeze\n",
                 ".config/kwinrc": "[org.kde.kdecoration2]\nlibrary=org.kde.kdecoration2\ntheme=Default\n\n[Other]\nKeep=yes\n",
@@ -253,11 +265,14 @@ class InstallerTests(unittest.TestCase):
             self.assertTrue(all(entry.get("phase") == "selection" for entry in state["entries"][-3:]))
             saved = {
                 (item["section"], item["key"]): item["before"]
-                for entry in state["entries"][-3:]
+                for entry in state["entries"]
+                if entry.get("phase") == "selection"
+                if entry.get("kind") == "config"
                 for item in entry["keys"]
             }
             self.assertEqual(saved[("KDE", "widgetStyle")], "Breeze")
-            self.assertEqual(saved[("General", "ColorScheme")], "Breeze")
+            palette_entry = next(entry for entry in state["entries"] if entry.get("kind") == "palette")
+            self.assertEqual(palette_entry["before_scheme"], "Breeze")
             preview = StringIO()
             with redirect_stdout(preview):
                 self.assertEqual(installer.uninstall(root, True), 0)
@@ -279,7 +294,15 @@ class InstallerTests(unittest.TestCase):
                 restored_text.index("restore .local/share/plasma/desktoptheme/klassy-glass-light/"),
             )
             for name, content in originals.items():
-                self.assertEqual((root / name).read_text(), content)
+                actual = (root / name).read_text()
+                if name == ".config/kdeglobals":
+                    actual_values = installer.parse_ini_text(actual)
+                    original_values = installer.parse_ini_text(content)
+                    for key, value in original_values.items():
+                        self.assertEqual(actual_values.get(key), value, key)
+                    self.assertFalse(any(section.startswith("Colors:") for section, _ in actual_values))
+                else:
+                    self.assertEqual(actual, content)
             self.assertFalse(any(path.is_file() for path in (root / ".local/share/plasma/desktoptheme/klassy-glass").rglob("*")))
 
     def test_dark_activation_selects_dark_colors_and_plasma_theme(self):
@@ -311,6 +334,103 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(installer.uninstall(root, False), 0)
             self.assertFalse(theme_file.exists())
             self.assertFalse((root / installer.STATE_REL).exists())
+
+    def test_persistent_backup_is_validated_immutable_and_reused_after_reinstall(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            installer.install(root, ["glass-style"], False)
+            backup_path = root / appearance_backup.BACKUP_REL
+            first = backup_path.read_bytes()
+            snapshot = json.loads(first)
+            appearance_backup.validate_snapshot(snapshot)
+            self.assertIn(".config/glassrc", snapshot["configs"])
+            self.assertIn(".local/share/color-schemes/GlassDarkCustom.colors", snapshot["files"])
+            installer.uninstall(root, False)
+            installer.install(root, ["glass-style"], False)
+            self.assertEqual(backup_path.read_bytes(), first)
+
+    def test_corrupt_backup_blocks_uninstall_without_removing_assets(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            installer.install(root, ["glass-style"], False)
+            backup_path = root / appearance_backup.BACKUP_REL
+            backup_path.write_text(backup_path.read_text().replace('"integrity_sha256"', '"tampered_checksum"'))
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                installer.uninstall(root, False)
+            self.assertTrue((root / ".config/glassrc").exists())
+            self.assertTrue((root / installer.STATE_REL).exists())
+
+    def test_complete_palette_restore_preserves_unrelated_kdeglobals_edits(self):
+        source = Path.home() / "Git/plasma-liquid-glass"
+        base = Path("/usr/share/plasma/desktoptheme/klassy-dark")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._seed_breeze(root)
+            original = (
+                "[KDE]\nwidgetStyle=Breeze\n\n[General]\nColorScheme=Breeze\n\n"
+                "[Colors:Window]\nBackgroundNormal=12,34,56\nForegroundNormal=210,220,230\n"
+                "\n[Colors:View]\nBackgroundNormal=44,55,66\nForegroundNormal=200,201,202\n"
+                "\n[Unrelated]\nKeep=before\n"
+            )
+            config = root / ".config/kdeglobals"
+            config.parent.mkdir(parents=True)
+            config.write_text(original)
+            selected = ["glass-style", "klassy", "color-schemes", "plasma-theme"]
+            installer.install(root, selected, False, source, base, True, "dark")
+            installed_text = config.read_text().replace("Keep=before", "Keep=user-change")
+            config.write_text(installed_text)
+            self.assertEqual(installer.uninstall(root, False), 0)
+            restored = installer.parse_ini_text(config.read_text())
+            expected = installer.parse_ini_text(original)
+            for key, value in expected.items():
+                if key == ("Unrelated", "Keep"):
+                    continue
+                self.assertEqual(restored.get(key), value, key)
+            self.assertEqual(restored[("Unrelated", "Keep")], "user-change")
+            self.assertFalse(any(section.startswith("Colors:") and value in {"255,255,255", "0,0,0,0"}
+                                 for (section, _), value in restored.items()))
+
+    def test_initially_absent_palette_and_selection_keys_are_removed_again(self):
+        source = Path.home() / "Git/plasma-liquid-glass"
+        base = Path("/usr/share/plasma/desktoptheme/klassy-dark")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._seed_breeze(root)
+            selected = ["glass-style", "klassy", "color-schemes", "plasma-theme"]
+            installer.install(root, selected, False, source, base, True, "light")
+            config = root / ".config/kdeglobals"
+            self.assertEqual(installer.uninstall(root, False), 0)
+            if config.exists():
+                values = installer.parse_ini_text(config.read_text())
+                self.assertNotIn(("General", "ColorScheme"), values)
+                self.assertFalse(any(section.startswith("Colors:") for section, _ in values))
+
+    def test_interrupted_install_leaves_recovery_plan_and_can_be_uninstalled(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            real_write = installer.write_bytes
+            calls = 0
+
+            def interrupt_after_first(path, data, dry_run):
+                nonlocal calls
+                calls += 1
+                if calls == 2:
+                    raise OSError("simulated interruption")
+                return real_write(path, data, dry_run)
+
+            with patch.object(installer, "write_bytes", side_effect=interrupt_after_first):
+                with self.assertRaisesRegex(OSError, "simulated interruption"):
+                    installer.install(root, ["glass-style", "klassy"], False)
+            self.assertTrue((root / installer.STATE_REL).exists())
+            self.assertEqual(installer.uninstall(root, False), 0)
+            self.assertFalse((root / ".config/glassrc").exists())
+
+    def test_explicit_breeze_recovery_does_not_request_layout_reset(self):
+        with patch.object(installer.shutil, "which", return_value="plasma-apply-lookandfeel") as which:
+            with patch.object(installer.subprocess, "run", return_value=SimpleNamespace(returncode=0, stdout="", stderr="")) as run:
+                self.assertTrue(installer._apply_breeze_global_theme(Path.home(), False))
+        self.assertEqual(run.call_args.args[0], ["plasma-apply-lookandfeel", "--apply", "org.kde.breeze.desktop"])
+        self.assertNotIn("--resetLayout", run.call_args.args[0])
 
 
 if __name__ == "__main__":

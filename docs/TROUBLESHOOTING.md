@@ -20,7 +20,7 @@ The two optional patches address separate code paths: QQC2 standard menus and Ki
 
 ## Installer reports a conflict
 
-The installer detected a key or file that changed after installation. It leaves that changed item alone. For a global appearance selector or Konsole default-profile conflict, it pauses asset removal so the selected theme/profile remains available. Review the choice, keep or restore a valid selection, then rerun uninstall. Successfully restored keys are removed from pending state. State is under `~/.local/state/kde-liquid-glass/installer-state.json`.
+The installer detected a key or file that changed after installation. It leaves that changed item alone. For a global appearance selector or Konsole default-profile conflict, it pauses asset removal so the selected theme/profile remains available. Review the choice, keep or restore a valid selection, then rerun uninstall. If you want KDE's standard recovery theme, rerun with `--fallback-breeze`; it applies Breeze without requesting a desktop layout reset. A missing or invalid `original-appearance.json` is never replaced automatically. The snapshot and journal are under `~/.local/state/kde-liquid-glass/`.
 
 ## Pinned source download or generation fails
 
@@ -28,7 +28,11 @@ The installer detected a key or file that changed after installation. It leaves 
 
 ## Konsole does not use Glassy
 
-The `konsole` component creates `~/.local/share/konsole/Glassy.profile`, installs its `Glassy.colorscheme`, and sets `DefaultProfile=Glassy.profile` in `konsolerc`. Existing Konsole windows keep their current profile until reopened. During uninstall, the prior default is restored before the profile is removed.
+The `konsole` component creates `~/.local/share/konsole/Glassy.profile`, installs its `Glassy.colorscheme`, and sets `DefaultProfile=Glassy.profile` in `konsolerc`. Existing Konsole windows keep their current profile until reopened. During uninstall, the complete saved profile/scheme files and prior default are restored before project assets are removed. User edits made after installation are kept and reported as conflicts.
+
+## Original palette or selections remain after uninstall
+
+The original snapshot records every managed key's previous presence and value, plus all `Colors:*` groups. Check that `~/.local/state/kde-liquid-glass/original-appearance.json` exists and validates; the uninstaller refuses to proceed when its checksum is invalid. Resolve any active-selector conflict and retry. The project leaves the snapshot in place after success so you can inspect it. The uninstaller does not reset wallpaper or panel layout.
 
 ## Light and dark colors are inconsistent
 

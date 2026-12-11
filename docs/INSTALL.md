@@ -16,7 +16,9 @@ Then run interactively:
 python3 installer/kde_glass.py
 ```
 
-Choose one or more components: `glass-style`, `klassy`, `kwin-glass`, `color-schemes`, `konsole`, and `plasma-theme`. Selecting `kwin-glass` triggers a KWin 6 major-version check; it cannot verify the installed Glass plugin's exact ABI. Confirm that effect was built for your exact KWin version. `--skip-compatibility` is available only after you verify this yourself. The installer merges only allowlisted keys, writes individual scheme/profile files, and stores backups/restore data under `~/.local/state/kde-liquid-glass/`.
+Choose one or more components: `glass-style`, `klassy`, `kwin-glass`, `color-schemes`, `konsole`, and `plasma-theme`. Selecting `kwin-glass` triggers a KWin 6 major-version check; it cannot verify the installed Glass plugin's exact ABI. Confirm that effect was built for your exact KWin version. `--skip-compatibility` is available only after you verify this yourself.
+
+Before changing anything, the installer writes and validates an immutable, mode-0600 original-appearance snapshot at `~/.local/state/kde-liquid-glass/original-appearance.json`. It records every allowlisted key's prior presence/value, full KDE `Colors:*` palette groups, managed appearance files, and existing user Konsole profiles and color schemes. A checksum protects the snapshot; missing, invalid, or modified backups stop installation/restoration. Subsequent installations reuse the first snapshot rather than replacing it. The separate `installer-state.json` records the keys and assets created or changed by each install so restoration can preserve later user edits.
 
 ### Generate the Plasma themes
 
@@ -41,7 +43,9 @@ Selecting the `konsole` component installs `Glassy.colorscheme` and the small `G
 
 For an isolated review, set a temporary target home with `--root /tmp/kde-glass-test-home`. The automated checks use temporary directories and never access the live home.
 
-If a file already exists, its exact contents are saved before replacement. On removal, global appearance and Konsole default selections are restored first. If one has changed since installation, the uninstaller leaves it untouched, retains state, and pauses before removing theme/profile assets. Restore the installed selection or choose another valid selection, then rerun uninstall. Other configuration keys are restored individually; an asset is restored or removed only if it still matches the version installed by this project. Changed values/files are left untouched and reported as conflicts.
+On removal, the complete original color palette, global appearance selections, KWin/Klassy/Glass settings, and Konsole default/profile appearance are restored before managed assets are removed. KDE's color-scheme application command is used when available; palette restoration then puts back the saved values while preserving unrelated current settings. Missing original keys/files are removed again. If a selector or asset changed after installation, the uninstaller preserves it and keeps referenced assets plus recovery state for a retry. It verifies managed selectors before removing assets. The persistent original snapshot remains after successful uninstall.
+
+If normal selector restoration cannot complete and you choose Breeze recovery, run `python3 installer/kde_glass.py --uninstall --fallback-breeze`. This applies `org.kde.breeze.desktop` with KDE's `plasma-apply-lookandfeel --apply` mechanism and does not pass a layout-reset option. It does not reset desktop panels or wallpaper. Without this explicit option, conflicts remain untouched and assets stay available.
 
 ## 2. Select appearance in System Settings
 

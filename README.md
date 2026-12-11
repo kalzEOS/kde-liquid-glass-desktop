@@ -37,12 +37,16 @@ The installer prompts for components. To select them directly, pass `--component
 
 Global appearance activation is opt-in: add `--activate --variant light` or `--activate --variant dark`. It selects Glass, the matching custom colors, generated Plasma theme, and Klassy decoration. Activation requires the `glass-style`, `klassy`, `color-schemes`, and `plasma-theme` components; the interactive installer asks before changing these selections. Selecting `konsole` installs a dedicated `Glassy.profile` and scheme and makes that profile Konsole's default, including on accounts without existing custom profiles. The previous default profile and global appearance selections are backed up and restored before managed theme assets are removed. For an isolated test, pass `--root /tmp/kde-glass-test-home`.
 
+Before the first write, the installer creates and validates an immutable, mode-0600 original-appearance snapshot at `~/.local/state/kde-liquid-glass/original-appearance.json`. It records allowlisted settings and key presence, complete `Colors:*` palette groups, existing managed appearance assets, and user Konsole profile/scheme files. Later installs reuse this snapshot and never replace it. The installer state separately records the files and selectors this installation changes. Uninstall restores the original palette and selections before removing assets, retains unrelated edits, and verifies selections before asset removal. The snapshot remains available after successful recovery.
+
 To restore managed settings and files:
 
 ```sh
 python3 installer/kde_glass.py --uninstall --dry-run
 python3 installer/kde_glass.py --uninstall
 ```
+
+If a selector cannot be restored and you explicitly want a recovery theme, add `--fallback-breeze`. It applies the standard Breeze global theme without requesting a desktop layout reset. The default uninstall preserves conflicts and leaves referenced assets in place.
 
 ## Menu readability fixes
 
