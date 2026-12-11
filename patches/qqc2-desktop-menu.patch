@@ -1,0 +1,12 @@
+diff --git a/org.kde.desktop/Menu.qml b/org.kde.desktop/Menu.qml
+--- a/org.kde.desktop/Menu.qml
++++ b/org.kde.desktop/Menu.qml
+@@ -128,7 +128,7 @@
+     background: Kirigami.ShadowedRectangle {
+         radius: Kirigami.Units.cornerRadius
+         implicitWidth: Kirigami.Units.gridUnit * 8
+-        color: Kirigami.Theme.backgroundColor
++        color: Qt.rgba(Kirigami.Theme.backgroundColor.r, Kirigami.Theme.backgroundColor.g, Kirigami.Theme.backgroundColor.b, 0.85)
+ 
+         border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
+         border.width: 1

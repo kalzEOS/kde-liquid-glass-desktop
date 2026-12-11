@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Upgrade
+Type = Package
+Target = kirigami
+Target = qqc2-desktop-style
+
+[Action]
+Description = WARNING: KDE Liquid Glass menu patches need compatibility review.
+When = PostTransaction
+Exec = /usr/bin/echo WARNING: Review the KDE Liquid Glass Desktop maintenance guide before reapplying menu patches.

@@ -1,0 +1,57 @@
+# KDE Liquid Glass Desktop
+
+A modular KDE Plasma 6 desktop customization built around the KWin Glass compositor effect, transparent application surfaces, and readable menus. This project packages reviewed user settings and small compatibility patches for existing open-source projects. It is not a new compositor or a replacement desktop.
+
+> **Development preview:** based on a working CachyOS desktop. Some third-party asset provenance and runtime compatibility checks remain open. Use a disposable account first.
+
+<!-- Screenshot placeholder: add a fresh, privacy-reviewed capture at assets/screenshots/desktop.webp. -->
+
+## What is included
+
+- Allowlisted Glass, Klassy, and KWin configuration values observed on the reference desktop.
+- The actual dark and light color schemes and the Konsole Glassy scheme.
+- A modular user-local installer/uninstaller with dry-run, per-component selection, backups, and conflict-aware restoration.
+- Optional manual Qt Quick and Kirigami menu fixes. System files are never changed by the installer.
+- A notification-only Pacman hook. It never reapplies patches.
+
+Plasma theme artwork is withheld until its exact source revisions and notices are verified. No desktop layout or personal wallpaper is included. The selected reference icon theme is MacTahoe-blue; install it from upstream if desired.
+
+## Requirements and verified reference versions
+
+- KDE Plasma 6 on Wayland and compatible builds of Glass, KWin Glass, and Klassy.
+- Reference versions observed: KWin 6.8.4, KDE Frameworks modules 6.32.0, Qt 6.12.1, QQC2 Desktop Style/Kirigami 6.32.0, and Klassy 6.7.3. The Glass source checkout is 0.5.25 at `7f3ec7c5f2759cece144e6513047bfd5cafe4080`; this checkout is not proven to be the source of the installed, unowned style binary. The KWin Glass binary is also unowned, and its source revision could not be recovered.
+- The QQC2 patch source is commit `4ca14c0880c63e605a4bd1e9c179852ad12216a3` on the KDE 6.32.0 line. Its local build and installed module SHA-256 match, while the package-owned `Menu.qml` text still matches its original backup; runtime resolution of the compiled fix is unverified. See [credits and licensing](docs/CREDITS.md).
+
+Other distributions and versions are untested. Do not install a compiled plugin made for a different KWin, Qt, or Frameworks build. Exact upstream revisions for the installed KWin Glass and Glass style remain unverified and are listed in the maintenance notes.
+
+## Install
+
+Review [installation](docs/INSTALL.md), then preview or run the installer from the repository root:
+
+```sh
+python3 installer/kde_glass.py --dry-run
+python3 installer/kde_glass.py
+```
+
+The installer prompts for components. To select them directly, pass `--components glass-style,klassy,kwin-glass,color-schemes,konsole`. The KWin component checks that KWin 6 is detectable; you must still confirm the installed Glass effect was built for that exact KWin version. It writes only user-local settings and files. For an isolated test, pass `--root /tmp/kde-glass-test-home`.
+
+To restore managed settings and files:
+
+```sh
+python3 installer/kde_glass.py --uninstall --dry-run
+python3 installer/kde_glass.py --uninstall
+```
+
+## Menu readability fixes
+
+Both optional patches set menu fill alpha to 85%. The 40% value in the Glass application style is separate. The tested QQC2 module is not bundled; build against your installed dependencies and follow [the manual system-patch guide](docs/INSTALL.md#optional-system-level-menu-fixes). The update hook is advisory only.
+
+## Documentation
+
+- [Reference settings](configs/REFERENCE.md)
+- [Installation and optional patches](docs/INSTALL.md)
+- [Credits and licensing](docs/CREDITS.md)
+- [Maintenance and recovery](docs/MAINTENANCE.md)
+- [Troubleshooting](docs/TROUBLESHOOTING.md)
+
+Screenshots are pending privacy review. This is an independent community customization, not an official KDE or Apple project. Original project documentation/configuration still needs an owner-selected license before publication.

@@ -1,0 +1,14 @@
+diff --git a/org/kde/kirigami/controls/private/ActionsMenu.qml b/org/kde/kirigami/controls/private/ActionsMenu.qml
+--- a/org/kde/kirigami/controls/private/ActionsMenu.qml
++++ b/org/kde/kirigami/controls/private/ActionsMenu.qml
+@@ -13,6 +13,10 @@
+ QQC2.Menu {
+     id: root
++    background: Rectangle {
++        color: Qt.rgba(root.palette.window.r, root.palette.window.g, root.palette.window.b, 0.85)
++        radius: 8
++    }
+ 
+     property alias actions: actionsInstantiator.model
+ 
+     property Component submenuComponent
