@@ -21,10 +21,12 @@ Restore the user-local settings through the project uninstaller, or use the vali
 
 ## Current limitations
 
-- Runtime loaded-effect state was not inspectable during collection because session D-Bus access was denied. `kwinrc` only confirms Glass is configured on.
+- Runtime verification confirmed that KWin Glass is loaded through KWin's D-Bus effects interface and that the locally patched compiled QQC2 menu module is active.
 - Plasma theme generation requires the exact pinned, clean upstream checkout and the installed Klassy Dark base; incompatible source artwork is rejected.
 - KWin Glass and Glass application-style installed source revisions/packages remain unverified.
-- The earlier clean-account installation and appearance test completed successfully on CachyOS with existing system dependencies. The new optional activation, source download, and Konsole profile changes still need a fresh clean-account retest; a separate VM/performance check also remains outstanding.
+- Clean-account installation and appearance testing completed successfully with the required system dependencies present. Installation and uninstallation have also passed on a deliberately customized KDE account; unrelated wallpaper, panel widget, and Dolphin preference changes survived removal. A separate VM/performance check and tests on other distributions/Plasma versions remain outstanding.
 - Automatic source download covers the pinned Plasma Liquid Glass checkout; it requires network access and leaves its verified checkout in the user's cache.
 - Uninstall leaves the pinned source cache in place; it is separate from installed desktop assets and can be removed manually from the documented cache path.
 - Transparent surfaces can reduce contrast; Qt Quick popup opacity does not provide independent backdrop blur; some apps do not use the Glass Qt Widgets style.
+- The `--fallback-breeze` recovery path has automated coverage but has not been exercised in a live Plasma session.
+- The optional, experimental Kirigami patch's runtime application has not been verified; its exact source revision is unknown.

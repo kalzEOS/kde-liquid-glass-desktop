@@ -14,6 +14,10 @@ The value `glassEnabled=true` in `kwinrc` means configured, not loaded. Restarti
 
 Confirm Glass is selected under Application Style and restart the application. Some applications use Qt Quick, GTK, or a custom style and do not use the Glass Qt Widgets style.
 
+## Black backgrounds or unreadable text in themed Qt applications
+
+For v0.1.0 Beta, some Qt applications with built-in theming systems, including DuckStation, RPCS3, and PCSX2, may show black backgrounds or unreadable text when configured to follow the system theme. This is a compatibility issue with the transparent color values used by the Liquid Glass appearance; it has not been established as an upstream application bug. Open the affected application's appearance or interface settings and choose one of its built-in light or dark themes instead of System/Default. Not all Qt applications are affected: qBittorrent renders correctly with the Glass theme. The project color schemes and native KDE transparency are left unchanged.
+
 ## Menus show text through the background
 
 The two optional patches address separate code paths: QQC2 standard menus and Kirigami action menus. Both use 85% alpha. Confirm the relevant patched source/module is the one the app loads. The 40% Glass style menu value controls regular application menus and is separate.

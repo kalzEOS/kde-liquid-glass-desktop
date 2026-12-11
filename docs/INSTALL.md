@@ -2,6 +2,14 @@
 
 The installer writes only user-local, allowlisted files. It does not install packages, run privileged commands, change panel layouts, or modify system files.
 
+## Requirements
+
+- Python 3.10 or newer. The installer uses the standard library only.
+- KDE Plasma 6. Install the compatible Glass application style, KWin Glass effect, and Klassy decoration separately; this project does not provide their binaries.
+- To generate `plasma-theme`, install the Klassy Dark desktop theme at `/usr/share/plasma/desktoptheme/klassy-dark`. Git is required to verify a supplied source checkout and to download the pinned checkout. Network access is needed only when downloading it.
+- `plasma-apply-colorscheme` is used when available to apply color schemes. `plasma-apply-lookandfeel` is needed only for explicit `--fallback-breeze` recovery.
+- The optional manual patches require matching KDE/Qt source and build tools. See the separate system-patch section below.
+
 ## 1. Preview and install
 
 Review `configs/REFERENCE.md` and the component list in `installer/kde_glass.py`. On a disposable account, first preview the default selections:
@@ -53,11 +61,11 @@ Without `--activate`, select Glass as Application Style, Klassy as Window Decora
 
 Restart affected applications after changing their style. Log out and back in if Plasma does not refresh the styles/effect immediately.
 
-## 3. Optional system-level menu fixes
+## 3. Optional, experimental system-level menu patches
 
-These two patches add a tinted 85% alpha fill to Qt Quick menus; they do not add independent backdrop blur. They are not needed for compositor refraction and are not run by the user-local installer. The Glass application style's regular menu opacity remains 40%.
+These experimental patches add a tinted 85% alpha fill to Qt Quick menus; they do not add independent backdrop blur. They are not required for installation or compositor refraction, and are never run by the user-local installer. The Glass application style's regular menu opacity remains 40%.
 
-The reference machine has QQC2 Desktop Style and Kirigami 6.32.0. The successful local QQC2 source commit is `4ca14c0880c63e605a4bd1e9c179852ad12216a3`, based on the 6.32.0 line. The compiled module's SHA-256 matched the installed module at collection time. For another environment, verify the installed versions, fetch matching KDE source, apply with `git apply --check`, and build against the installed Qt/KF dependencies:
+The reference machine has QQC2 Desktop Style and Kirigami 6.32.0. The QQC2 patch source commit is `4ca14c0880c63e605a4bd1e9c179852ad12216a3`, based on the 6.32.0 line; the patched compiled module was confirmed loaded at runtime. The Kirigami patch is experimental, its exact source revision is unknown, and runtime use has not been verified. For either patch, verify installed versions, fetch matching KDE source, apply with `git apply --check`, and build against the installed Qt/KF dependencies:
 
 ```sh
 git clone --branch v6.32.0 --depth 1 https://invent.kde.org/frameworks/qqc2-desktop-style.git
