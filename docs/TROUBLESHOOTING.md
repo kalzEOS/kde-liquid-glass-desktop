@@ -24,7 +24,7 @@ The installer detected a key or file that changed after installation. It leaves 
 
 ## Light and dark colors are inconsistent
 
-Choose the matching `GlassLightCustom` or `GlassDarkCustom` scheme in System Settings, then restart affected apps. The custom Plasma theme directories are not bundled in this preview.
+Choose the matching `GlassLightCustom` or `GlassDarkCustom` scheme in System Settings, then restart affected apps. Generate the matching Plasma theme with the `plasma-theme` installer component and the pinned source checkout described in [installation](INSTALL.md#generate-the-plasma-themes).
 
 ## Updates replace a menu fix
 

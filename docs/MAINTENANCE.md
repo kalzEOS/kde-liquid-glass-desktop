@@ -20,7 +20,7 @@ Restore the user-local settings through the project uninstaller, or use the back
 ## Current limitations
 
 - Runtime loaded-effect state was not inspectable during collection because session D-Bus access was denied. `kwinrc` only confirms Glass is configured on.
-- The actual custom Plasma theme directories are withheld pending exact WhiteSur/Plasma Liquid Glass source revision and notice verification.
+- Plasma theme generation requires the exact pinned, clean upstream checkout and the installed Klassy Dark base; incompatible source artwork is rejected.
 - KWin Glass and Glass application-style installed source revisions/packages remain unverified.
 - Clean-account and VM appearance/performance checks have not been completed.
 - Transparent surfaces can reduce contrast; Qt Quick popup opacity does not provide independent backdrop blur; some apps do not use the Glass Qt Widgets style.

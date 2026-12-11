@@ -14,7 +14,7 @@ A modular KDE Plasma 6 desktop customization built around the KWin Glass composi
 - Optional manual Qt Quick and Kirigami menu fixes. System files are never changed by the installer.
 - A notification-only Pacman hook. It never reapplies patches.
 
-Plasma theme artwork is withheld until its exact source revisions and notices are verified. No desktop layout or personal wallpaper is included. The selected reference icon theme is MacTahoe-blue; install it from upstream if desired.
+The `klassy-glass` and `klassy-glass-light` Plasma themes are generated during installation from the installed Klassy Dark base and an exact pinned Plasma Liquid Glass source checkout. The installer verifies the upstream revision and artwork hashes, applies only the audited SVG changes, and adds the upstream GPL-3.0 license and attribution to both generated themes. It does not bundle full upstream themes. No desktop layout or personal wallpaper is included. The selected reference icon theme is Breeze; the icon theme is not changed by the installer.
 
 ## Requirements and verified reference versions
 
@@ -33,7 +33,7 @@ python3 installer/kde_glass.py --dry-run
 python3 installer/kde_glass.py
 ```
 
-The installer prompts for components. To select them directly, pass `--components glass-style,klassy,kwin-glass,color-schemes,konsole`. The KWin component checks that KWin 6 is detectable; you must still confirm the installed Glass effect was built for that exact KWin version. It writes only user-local settings and files. For an isolated test, pass `--root /tmp/kde-glass-test-home`.
+The installer prompts for components. To select them directly, pass `--components glass-style,klassy,kwin-glass,color-schemes,konsole,plasma-theme --plasma-source /path/to/clean/pinned/plasma-liquid-glass`. Plasma theme generation uses `/usr/share/plasma/desktoptheme/klassy-dark` by default. It refuses an unpinned/dirty source checkout, unexpected input hashes, or artwork structures that differ from the audit. The KWin component checks that KWin 6 is detectable; you must still confirm the installed Glass effect was built for that exact KWin version. It writes only user-local settings and files. For an isolated test, pass `--root /tmp/kde-glass-test-home`.
 
 To restore managed settings and files:
 

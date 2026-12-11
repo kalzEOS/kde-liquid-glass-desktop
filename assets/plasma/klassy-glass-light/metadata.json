@@ -1,0 +1,21 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "kde@paulmcauley.com",
+                "Name": "Paul A McAuley"
+            }
+        ],
+        "Category": "",
+        "Description": "Klassy Glass Light - by Paul A McAuley",
+        "Description[fr]": "Klassy Glass Light -par Paul A McAuley",
+        "EnabledByDefault": true,
+        "Id": "klassy-glass-light",
+        "License": "LGPL",
+        "Name": "Klassy Glass Light",
+        "Name[fr]": "Klassy Glass Light",
+        "Version": "6.7",
+        "Website": "https://github.com/paulmcauley/klassy"
+    },
+    "X-Plasma-API": "5.0"
+}

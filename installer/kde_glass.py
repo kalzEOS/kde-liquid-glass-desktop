@@ -14,6 +14,12 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE_REL = Path(".local/state/kde-liquid-glass/installer-state.json")
+DEFAULT_PLASMA_BASE = Path("/usr/share/plasma/desktoptheme/klassy-dark")
+try:
+    from .plasma_theme import generate_themes
+except ImportError:  # Direct `python3 installer/kde_glass.py` execution.
+    from plasma_theme import generate_themes
+
 COMPONENTS = {
     "glass-style": {"configs": [("configs/glassrc", ".config/glassrc")]},
     "klassy": {"configs": [("configs/klassyrc", ".config/klassy/klassyrc")]},
@@ -23,6 +29,7 @@ COMPONENTS = {
         ("assets/color-schemes/GlassLightCustom.colors", ".local/share/color-schemes/GlassLightCustom.colors"),
     ]},
     "konsole": {"files": [("assets/konsole/Glassy.colorscheme", ".local/share/konsole/Glassy.colorscheme")]},
+    "plasma-theme": {"generated": True},
 }
 
 
@@ -100,7 +107,13 @@ def ensure_no_symlink_path(root: Path, relative: Path) -> None:
             raise RuntimeError(f"Refusing symlink target: {relative}")
 
 
-def install(root: Path, selected: list[str], dry_run: bool) -> int:
+def install(
+    root: Path,
+    selected: list[str],
+    dry_run: bool,
+    plasma_source: Path | None = None,
+    plasma_base: Path = DEFAULT_PLASMA_BASE,
+) -> int:
     state_path = root / STATE_REL
     ensure_no_symlink_path(root, STATE_REL)
     if state_path.exists():
@@ -110,6 +123,11 @@ def install(root: Path, selected: list[str], dry_run: bool) -> int:
         for source_name, _ in spec.get("configs", []) + spec.get("files", []):
             if not (ROOT / source_name).is_file():
                 raise RuntimeError(f"Required project file is missing: {source_name}")
+    generated_plasma = {}
+    if "plasma-theme" in selected:
+        if plasma_source is None:
+            raise RuntimeError("plasma-theme needs --plasma-source pointing to the clean pinned upstream checkout")
+        generated_plasma = generate_themes(plasma_base, plasma_source, ROOT / "assets/plasma")
     entries: list[dict] = []
     for component in selected:
         spec = COMPONENTS[component]
@@ -142,6 +160,17 @@ def install(root: Path, selected: list[str], dry_run: bool) -> int:
                 print(f"{'[dry-run] ' if dry_run else ''}install {source_name} -> {target_name}")
                 write_bytes(target, incoming, dry_run)
             entries.append({"kind": "file", "target": target_name, "before": original.hex() if original is not None else None, "installed_sha256": digest(incoming)})
+        if component == "plasma-theme":
+            for target_name, incoming in generated_plasma.items():
+                target = root / target_name
+                ensure_no_symlink_path(root, Path(target_name))
+                original = target.read_bytes() if target.is_file() else None
+                if target.exists() and not target.is_file():
+                    raise RuntimeError(f"Refusing to replace non-file target: {target_name}")
+                if original != incoming:
+                    print(f"{'[dry-run] ' if dry_run else ''}generate {target_name}")
+                    write_bytes(target, incoming, dry_run)
+                entries.append({"kind": "file", "target": target_name, "before": original.hex() if original is not None else None, "installed_sha256": digest(incoming)})
     if not dry_run:
         state_path.parent.mkdir(parents=True, exist_ok=True)
         state_path.write_text(json.dumps({"version": 1, "entries": entries}, indent=2) + "\n", encoding="utf-8")
@@ -246,6 +275,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--uninstall", action="store_true", help="restore files recorded by a prior install")
     parser.add_argument("--components", help="comma-separated component names; omit for interactive selection")
+    parser.add_argument("--plasma-source", type=Path, help="clean plasma-liquid-glass checkout at the audited revision")
+    parser.add_argument("--plasma-base", type=Path, default=DEFAULT_PLASMA_BASE, help="installed Klassy Dark base theme")
     parser.add_argument("--root", type=Path, default=Path.home(), help="target home directory (for isolated testing)")
     parser.add_argument("--dry-run", action="store_true", help="show actions without changing files")
     parser.add_argument("--skip-compatibility", action="store_true", help="skip KWin version detection after checking compatibility manually")
@@ -256,8 +287,12 @@ def main(argv: list[str] | None = None) -> int:
         selected = [part.strip() for part in args.components.split(",")] if args.components else choose_components()
         if not selected or any(name not in COMPONENTS for name in selected):
             raise ValueError("Choose one or more valid components")
+        plasma_source = args.plasma_source
+        if "plasma-theme" in selected and plasma_source is None:
+            answer = input("Path to the clean pinned plasma-liquid-glass checkout: ").strip()
+            plasma_source = Path(answer) if answer else None
         check_compatibility(selected, args.skip_compatibility)
-        return install(args.root.resolve(), list(dict.fromkeys(selected)), args.dry_run)
+        return install(args.root.resolve(), list(dict.fromkeys(selected)), args.dry_run, plasma_source, args.plasma_base)
     except (OSError, ValueError, RuntimeError, json.JSONDecodeError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

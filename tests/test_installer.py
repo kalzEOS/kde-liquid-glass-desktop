@@ -1,13 +1,12 @@
-import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
+import gzip
+import shutil
 
 
-MODULE_PATH = Path(__file__).parents[1] / "installer" / "kde_glass.py"
-SPEC = importlib.util.spec_from_file_location("kde_glass", MODULE_PATH)
-installer = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(installer)
+from installer import kde_glass as installer
+from installer import plasma_theme
 
 
 class InstallerTests(unittest.TestCase):
@@ -15,7 +14,9 @@ class InstallerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             components = list(installer.COMPONENTS)
-            self.assertEqual(installer.install(root, components, False), 0)
+            source = Path.home() / "Git/plasma-liquid-glass"
+            base = Path("/usr/share/plasma/desktoptheme/klassy-dark")
+            self.assertEqual(installer.install(root, components, False, source, base), 0)
             self.assertTrue((root / ".config/glassrc").is_file())
             self.assertTrue((root / ".config/klassy/klassyrc").is_file())
             self.assertTrue((root / ".config/kwinrc").is_file())
@@ -80,6 +81,63 @@ class InstallerTests(unittest.TestCase):
             (root / ".config").symlink_to(Path(directory) / "elsewhere")
             with self.assertRaisesRegex(RuntimeError, "symlink target"):
                 installer.install(root, ["glass-style"], False)
+
+    def test_plasma_themes_generate_from_pinned_source_and_match_working_assets(self):
+        source = Path.home() / "Git/plasma-liquid-glass"
+        base = Path("/usr/share/plasma/desktoptheme/klassy-dark")
+        templates = Path(__file__).parents[1] / "assets/plasma"
+        generated = plasma_theme.generate_themes(base, source, templates)
+        local_root = Path.home() / ".local/share/plasma/desktoptheme"
+        for theme in ("klassy-glass", "klassy-glass-light"):
+            prefix = f".local/share/plasma/desktoptheme/{theme}/"
+            local = local_root / theme
+            generated_names = {name.removeprefix(prefix) for name in generated if name.startswith(prefix)}
+            local_names = {path.relative_to(local).as_posix() for path in local.rglob("*") if path.is_file()}
+            self.assertEqual(generated_names - {"LICENSE-PLASMA-LIQUID-GLASS", "ATTRIBUTION.txt"}, local_names)
+            for name in local_names:
+                actual = generated[prefix + name]
+                expected = (local / name).read_bytes()
+                self.assertEqual(actual, expected, f"{theme}/{name}")
+        differences = [
+            name for name in generated
+            if name.startswith(".local/share/plasma/desktoptheme/klassy-glass/")
+            and generated[name] != generated[name.replace("klassy-glass/", "klassy-glass-light/", 1)]
+        ]
+        self.assertEqual(
+            {name.rsplit("/", 1)[-1] for name in differences},
+            {"colors", "metadata.json"},
+        )
+
+    def test_plasma_component_installs_and_restores_only_temporary_home(self):
+        source = Path.home() / "Git/plasma-liquid-glass"
+        base = Path("/usr/share/plasma/desktoptheme/klassy-dark")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.assertEqual(installer.install(root, ["plasma-theme"], False, source, base), 0)
+            output = root / ".local/share/plasma/desktoptheme/klassy-glass/dialogs/background.svgz"
+            self.assertTrue(output.is_file())
+            self.assertEqual(installer.uninstall(root, False), 0)
+            self.assertFalse(output.exists())
+
+    def test_plasma_generator_rejects_unpinned_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(ValueError, "Cannot verify Plasma Liquid Glass"):
+                plasma_theme.verify_upstream(Path(directory))
+
+    def test_plasma_generator_rejects_unallowlisted_base_file(self):
+        source = Path.home() / "Git/plasma-liquid-glass"
+        base = Path("/usr/share/plasma/desktoptheme/klassy-dark")
+        templates = Path(__file__).parents[1] / "assets/plasma"
+        with tempfile.TemporaryDirectory() as directory:
+            altered_base = Path(directory) / "klassy-dark"
+            shutil.copytree(base, altered_base)
+            (altered_base / "unrelated.txt").write_text("do not export")
+            with self.assertRaisesRegex(ValueError, "Unexpected file"):
+                plasma_theme.generate_themes(altered_base, source, templates)
+
+    def test_dialog_generator_rejects_unexpected_artwork_structure(self):
+        with self.assertRaisesRegex(ValueError, "launcherGrad"):
+            plasma_theme._dialog_artwork(gzip.compress(b"<svg><linearGradient id='other'/></svg>"))
 
     def test_post_install_edits_are_not_overwritten_on_uninstall(self):
         with tempfile.TemporaryDirectory() as directory:
