@@ -8,8 +8,6 @@ A modular KDE Plasma 6 desktop customization built around the KWin Glass composi
 
 ![Dark KDE desktop with Liquid Glass transparency and the Glassy Konsole profile](assets/screenshots/dark-glass-desktop-showcase.png)
 
-The screenshots are included as supplied from the provided folder. The account-name area is obscured in the edited source captures.
-
 ### Light variant
 
 ![Light KDE desktop variant with Liquid Glass transparency](assets/screenshots/light-variant-desktop.png)
