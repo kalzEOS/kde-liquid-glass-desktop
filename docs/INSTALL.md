@@ -24,7 +24,18 @@ Then run interactively:
 python3 installer/kde_glass.py
 ```
 
-Choose one or more components: `glass-style`, `klassy`, `kwin-glass`, `color-schemes`, `konsole`, and `plasma-theme`. Selecting `kwin-glass` triggers a KWin 6 major-version check; it cannot verify the installed Glass plugin's exact ABI. Confirm that effect was built for your exact KWin version. `--skip-compatibility` is available only after you verify this yourself.
+When the component selection menu appears, press **Enter** at the `Components, comma-separated [all]:` prompt to select all six components. If you only want certain components, enter their menu numbers separated by commas (for example, `1,4,5` for Glass application style, color schemes, and Konsole).
+
+Available components:
+
+1. `glass-style`
+2. `klassy`
+3. `kwin-glass`
+4. `color-schemes`
+5. `konsole`
+6. `plasma-theme`
+
+Selecting `kwin-glass` triggers a KWin 6 major-version check; it cannot verify the installed Glass plugin's exact ABI. Confirm that effect was built for your exact KWin version. `--skip-compatibility` is available only after you verify this yourself.
 
 Before changing anything, the installer writes and validates an immutable, mode-0600 original-appearance snapshot at `~/.local/state/kde-liquid-glass/original-appearance.json`. It records every allowlisted key's prior presence/value, full KDE `Colors:*` palette groups, managed appearance files, and existing user Konsole profiles and color schemes. A checksum protects the snapshot; missing, invalid, or modified backups stop installation/restoration. Subsequent installations reuse the first snapshot rather than replacing it. The separate `installer-state.json` records the keys and assets created or changed by each install so restoration can preserve later user edits.
 
