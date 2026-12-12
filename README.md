@@ -88,6 +88,7 @@ An explicit `--fallback-breeze` option is available for recovery; it does not re
 
 ## Documentation
 
+- [v0.1.0 Beta release notes](docs/RELEASE_NOTES_v0.1.0-beta.md)
 - [Installation and optional patches](docs/INSTALL.md)
 - [Reference settings](configs/REFERENCE.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
