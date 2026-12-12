@@ -2,7 +2,7 @@
 
 A modular KDE Plasma 6 desktop customization built around the KWin Glass compositor effect, transparent application surfaces, and readable menus. This project packages reviewed user settings and small compatibility patches for existing open-source projects. It is not a new compositor or a replacement desktop.
 
-> **Release target: v0.1.0 Beta (not published).** Installation and removal have passed on clean and deliberately customized KDE accounts. Review the known limitations and licensing status below before redistributing or installing on another environment.
+> **v0.1.0 Beta: public source repository; no formal release tag yet.** Installation and removal have passed on clean and deliberately customized KDE accounts. Review the documented limitations and licensing information before installing on another environment.
 
 ## Screenshots
 
