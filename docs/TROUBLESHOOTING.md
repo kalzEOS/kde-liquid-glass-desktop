@@ -40,7 +40,7 @@ The original snapshot records every managed key's previous presence and value, p
 
 ## Light and dark colors are inconsistent
 
-Choose the matching `GlassLightCustom` or `GlassDarkCustom` scheme in System Settings, then restart affected apps. Generate the matching Plasma theme with the `plasma-theme` installer component and the pinned source checkout described in [installation](INSTALL.md#generate-the-plasma-themes).
+Choose the matching `GlassLightCustom` or `GlassDarkCustom` scheme in System Settings, then restart affected apps. Generate the matching Plasma theme with the `plasma-theme` installer component and the pinned source checkout described in [installation](ADVANCED.md#generate-the-plasma-themes).
 
 ## Updates replace a menu fix
 

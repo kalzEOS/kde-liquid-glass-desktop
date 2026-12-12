@@ -84,7 +84,7 @@ An explicit `--fallback-breeze` option is available for recovery; it does not re
 - Some Qt applications, including DuckStation, RPCS3 and PCSX2, may show black backgrounds or unreadable text when following the system theme. Select a built-in light or dark theme in the affected application's settings instead. This is a compatibility limitation of transparent palette values, not a confirmed upstream bug. qBittorrent has rendered correctly in testing.
 - External Glass plugins must be installed separately. Exact installed source revisions and build provenance are not fully verified.
 - Other distributions, dependency installation on a fresh system, and additional Plasma/Qt versions still need testing.
-- Optional Qt Quick and Kirigami menu patches are experimental, manual and not required. See the [system patch guide](docs/INSTALL.md#3-optional-experimental-system-level-menu-patches). Never reuse incompatible compiled plugins.
+- Optional Qt Quick and Kirigami menu patches are experimental, manual and not required. See the [system patch guide](docs/ADVANCED.md#3-optional-experimental-system-level-menu-patches). Never reuse incompatible compiled plugins.
 
 ## Documentation
 
