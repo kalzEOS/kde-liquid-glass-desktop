@@ -1,8 +1,8 @@
 # KDE Liquid Glass Desktop
 
-A modular KDE Plasma 6 desktop customization built around the KWin Glass compositor effect, transparent application surfaces, and readable menus. This project packages reviewed user settings and small compatibility patches for existing open-source projects. It is not a new compositor or a replacement desktop.
+Bring transparent surfaces, glass refraction, and light and dark themes to KDE Plasma 6. Built on existing open-source KDE components, with a modular installer that backs up your appearance settings and restores them when you uninstall.
 
-> **v0.1.0 Beta: public source repository; no formal release tag yet.** Installation and removal have passed on clean and deliberately customized KDE accounts. Review the documented limitations and licensing information before installing on another environment.
+> **v0.1.0 Beta:** Public preview. Installation and restoration have been tested on clean and customized KDE accounts. A formal release tag has not yet been published.
 
 ## Screenshots
 
@@ -16,79 +16,86 @@ A modular KDE Plasma 6 desktop customization built around the KWin Glass composi
 
 ![Dark KDE desktop variant with Liquid Glass transparency](assets/screenshots/dark-variant-desktop.png)
 
-### Glass settings and refraction examples
+### Glass settings and refraction
 
 ![Light desktop showing KWin Glass effect settings](assets/screenshots/light-glass-effect-settings.png)
 
 ![KWin Glass refraction effect shown across the desktop](assets/screenshots/glass-refraction-effect-demo.png)
 
-The screenshots here show optional desktop choices that the installer does not provide: wallpaper, panel and dock layout, widgets, icon and cursor themes, and the selected applications. The installer provides only the components listed below and in the installation guide. It does not install or reproduce the screenshot's desktop layout or personal wallpaper.
+Wallpapers, panel and dock layouts, widgets, icons, cursors and applications shown are personal desktop customizations and are not installed by this project.
 
-## What is included
+## Features
 
-- Allowlisted Glass, Klassy, and KWin configuration values observed on the reference desktop.
-- The actual dark and light color schemes and a dedicated Konsole Glassy profile/scheme.
-- A modular user-local installer/uninstaller with dry-run, per-component selection, backups, and conflict-aware restoration.
-- Optional manual Qt Quick and Kirigami menu fixes. System files are never changed by the installer.
-- A notification-only Pacman hook. It never reapplies patches.
+- Glass application style and KWin Glass effect configuration.
+- Klassy window decorations and generated light/dark Plasma themes.
+- Custom light and dark color schemes and a transparent Glassy Konsole profile.
+- Component selection, dry-run previews, appearance backups and conflict-aware uninstallation.
+- Optional experimental menu readability patches and a notification-only Pacman hook.
 
-The `klassy-glass` and `klassy-glass-light` Plasma themes are generated during installation from the installed Klassy Dark base and an exact pinned Plasma Liquid Glass source checkout. The installer verifies the upstream revision and artwork hashes, applies only the audited SVG changes, and adds the upstream GPL-3.0 license and attribution to both generated themes. It does not bundle full upstream themes. No desktop layout or personal wallpaper is included. The selected reference icon theme is Breeze; the icon theme is not changed by the installer.
+The installer makes user-local changes only. It does not modify system files or reset desktop layouts.
 
-## Requirements and verified reference versions
+## Requirements
 
-- Python 3.10 or newer; the installer and tests use only the Python standard library.
-- KDE Plasma 6 and compatible, separately installed builds of Glass, KWin Glass, and Klassy. This project does not install these dependencies.
-- The `plasma-theme` component requires the installed Klassy Dark base at `/usr/share/plasma/desktoptheme/klassy-dark`, Git, and either network access to download the pinned artwork source or a clean checkout supplied with `--plasma-source`.
-- KDE's `plasma-apply-colorscheme` is used when available for color-scheme application. The optional `--fallback-breeze` recovery also requires `plasma-apply-lookandfeel`; if it is missing, recovery state and assets are kept for manual resolution.
-- The optional manual Qt Quick/Kirigami patches require source and build tools matching the installed Qt and KDE Frameworks versions. They are not installer dependencies.
-- Reference versions observed: KWin 6.8.4, KDE Frameworks modules 6.32.0, Qt 6.12.1, QQC2 Desktop Style/Kirigami 6.32.0, and Klassy 6.7.3. The Glass source checkout is 0.5.25 at `7f3ec7c5f2759cece144e6513047bfd5cafe4080`; this checkout is not proven to be the source of the installed, unowned style binary. The KWin Glass binary is also unowned, and its source revision could not be recovered.
-- The QQC2 patch source is commit `4ca14c0880c63e605a4bd1e9c179852ad12216a3` on the KDE 6.32.0 line; its patched compiled module was confirmed active at runtime. The Kirigami patch remains optional and experimental, with unverified source revision and runtime behavior. See [credits and licensing](docs/CREDITS.md).
+Install these dependencies separately before running the installer:
 
-Other distributions and versions are untested. Do not install a compiled plugin made for a different KWin, Qt, or Frameworks build. Exact upstream revisions for the installed KWin Glass and Glass style remain unverified and are listed in the maintenance notes.
+- KDE Plasma 6 and Python 3.10 or newer.
+- [Glass application style](https://github.com/4v3ngR/Glass).
+- [KWin Glass effect](https://github.com/4v3ngR/kwin-effects-glass).
+- [Klassy](https://github.com/paulmcauley/klassy), including its Dark Plasma theme at `/usr/share/plasma/desktoptheme/klassy-dark`.
+- Git and network access for downloading the pinned [Plasma Liquid Glass](https://github.com/artyommargaryan/plasma-liquid-glass) artwork, or a compatible local checkout.
 
-## Release status and known limitations
+Tested reference environment: CachyOS, Plasma/KWin 6.8.4, Qt 6.12.1, KDE Frameworks modules 6.32.0 and Klassy 6.7.3. Other distributions and versions remain untested. Use plugins built for your exact KWin, Qt and Frameworks versions. The installer cannot establish exact binary compatibility for you.
 
-- Original project contributions are licensed under GPL-3.0-only; see [LICENSE](LICENSE). Third-party files retain their own licenses and notices.
-- **Known compatibility issue:** some Qt applications with built-in themes, including DuckStation, RPCS3, and PCSX2, may show black backgrounds or unreadable text when set to follow the system theme. This is a compatibility issue with transparent color values used by this appearance; it is not established as an upstream application bug. Select that application's built-in light or dark theme instead of System/Default. Not all Qt applications are affected; qBittorrent renders correctly with this Glass theme. The project color schemes and native KDE transparency remain unchanged.
-- The KWin Glass and Glass application-style binaries are external dependencies. Their installed source revisions and full build provenance are not verified.
-- KWin Glass was confirmed loaded through KWin's D-Bus effects interface. The locally patched compiled QQC2 menu module was confirmed active at runtime.
-- Clean-account installation and the appearance flow have passed, and installation/removal have now passed on a deliberately customized account with unrelated user changes preserved. Automated tests use isolated temporary homes.
-- The explicit Breeze global-theme recovery has automated command coverage but has not been run against a live Plasma session. Other distributions, Plasma/KWin versions, and Qt/Frameworks combinations need testing.
+## Installation
 
-## Install
+Review the [installation guide](docs/INSTALL.md) and dependencies first. A disposable test account is recommended for this beta.
 
-Review [installation](docs/INSTALL.md), then preview or run the installer from the repository root:
+From the repository root, preview the changes:
 
 ```sh
-python3 installer/kde_glass.py --dry-run
-python3 installer/kde_glass.py
+python3 installer/kde_glass.py --download-sources --activate --variant dark --dry-run
 ```
 
-The installer prompts for components. To select them directly, pass `--components glass-style,klassy,kwin-glass,color-schemes,konsole,plasma-theme --download-sources`. It fetches the pinned Plasma Liquid Glass revision into `~/.cache/kde-liquid-glass/sources/`; an existing checkout can be supplied with `--plasma-source`. Plasma theme generation uses `/usr/share/plasma/desktoptheme/klassy-dark` by default and rejects unpinned/dirty sources, unexpected hashes, and incompatible artwork. The KWin component checks that KWin 6 is detectable; you must still confirm the installed Glass effect was built for that exact KWin version.
+Install and activate the dark variant:
 
-Global appearance activation is opt-in: add `--activate --variant light` or `--activate --variant dark`. It selects Glass, the matching custom colors, generated Plasma theme, and Klassy decoration. Activation requires the `glass-style`, `klassy`, `color-schemes`, and `plasma-theme` components; the interactive installer asks before changing these selections. Selecting `konsole` installs a dedicated `Glassy.profile` and scheme and makes that profile Konsole's default, including on accounts without existing custom profiles. The previous default profile and global appearance selections are backed up and restored before managed theme assets are removed. For an isolated test, pass `--root /tmp/kde-glass-test-home`.
+```sh
+python3 installer/kde_glass.py --download-sources --activate --variant dark
+```
 
-Before the first write, the installer creates and validates an immutable, mode-0600 original-appearance snapshot at `~/.local/state/kde-liquid-glass/original-appearance.json`. It records allowlisted settings and key presence, complete `Colors:*` palette groups, existing managed appearance assets, and user Konsole profile/scheme files. Later installs reuse this snapshot and never replace it. The installer state separately records the files and selectors this installation changes. Uninstall restores the original palette and selections before removing assets, retains unrelated edits, and verifies selections before asset removal. The snapshot remains available after successful recovery.
+Press Enter at the component prompt to select everything. Replace `dark` with `light` for the light variant. Omit `--activate` if you prefer to select the appearance manually; the interactive installer may ask whether to activate it.
 
-To restore managed settings and files:
+The installer downloads and validates pinned artwork, generates the Plasma themes, and creates a dedicated Konsole profile if selected. Log out and back in if the appearance does not refresh.
+
+## Uninstallation
 
 ```sh
 python3 installer/kde_glass.py --uninstall --dry-run
 python3 installer/kde_glass.py --uninstall
 ```
 
-If a selector cannot be restored and you explicitly want a recovery theme, add `--fallback-breeze`. It applies the standard Breeze global theme without requesting a desktop layout reset. The default uninstall preserves conflicts and leaves referenced assets in place.
+The installer backs up the original appearance before making changes. Uninstallation restores managed settings and assets while preserving unrelated changes, including wallpaper and panel layout. Conflicts are reported rather than silently overwritten.
 
-## Menu readability fixes
+The original snapshot is retained after uninstall and reused by subsequent installations. Restoration after changing the baseline between separate installations has not yet been tested. See [maintenance and recovery](docs/MAINTENANCE.md) for details.
 
-Both optional patches set menu fill alpha to 85%. The 40% value in the Glass application style is separate. The tested QQC2 module is not bundled; build against your installed dependencies and follow [the manual system-patch guide](docs/INSTALL.md#3-optional-system-level-menu-fixes). The update hook is advisory only.
+An explicit `--fallback-breeze` option is available for recovery; it does not request a layout reset. This fallback has automated coverage but is not yet tested in a live Plasma session.
+
+## Known limitations
+
+- Some Qt applications, including DuckStation, RPCS3 and PCSX2, may show black backgrounds or unreadable text when following the system theme. Select a built-in light or dark theme in the affected application's settings instead. This is a compatibility limitation of transparent palette values, not a confirmed upstream bug. qBittorrent has rendered correctly in testing.
+- External Glass plugins must be installed separately. Exact installed source revisions and build provenance are not fully verified.
+- Other distributions, dependency installation on a fresh system, and additional Plasma/Qt versions still need testing.
+- Optional Qt Quick and Kirigami menu patches are experimental, manual and not required. See the [system patch guide](docs/INSTALL.md#3-optional-experimental-system-level-menu-patches). Never reuse incompatible compiled plugins.
 
 ## Documentation
 
-- [Reference settings](configs/REFERENCE.md)
 - [Installation and optional patches](docs/INSTALL.md)
-- [Credits and licensing](docs/CREDITS.md)
-- [Maintenance and recovery](docs/MAINTENANCE.md)
+- [Reference settings](configs/REFERENCE.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Maintenance and recovery](docs/MAINTENANCE.md)
+- [Credits and licensing](docs/CREDITS.md)
+
+## License
+
+Original project contributions are licensed under [GPL-3.0-only](LICENSE). Third-party components retain their respective licenses and attribution.
 
 This is an independent community customization, not an official KDE or Apple project.

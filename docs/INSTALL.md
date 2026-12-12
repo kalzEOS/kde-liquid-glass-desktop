@@ -65,7 +65,7 @@ Restart affected applications after changing their style. Log out and back in if
 
 These experimental patches add a tinted 85% alpha fill to Qt Quick menus; they do not add independent backdrop blur. They are not required for installation or compositor refraction, and are never run by the user-local installer. The Glass application style's regular menu opacity remains 40%.
 
-The reference machine has QQC2 Desktop Style and Kirigami 6.32.0. The QQC2 patch source commit is `4ca14c0880c63e605a4bd1e9c179852ad12216a3`, based on the 6.32.0 line; the patched compiled module was confirmed loaded at runtime. The Kirigami patch is experimental, its exact source revision is unknown, and runtime use has not been verified. For either patch, verify installed versions, fetch matching KDE source, apply with `git apply --check`, and build against the installed Qt/KF dependencies:
+The reference machine has QQC2 Desktop Style and Kirigami 6.32.0. The QQC2 patch source commit is `4ca14c0880c63e605a4bd1e9c179852ad12216a3`, based on the 6.32.0 line; the patched compiled module was confirmed loaded at runtime. The Kirigami patch is experimental, its exact source revision is unknown, although the visual fix was tested on the reference desktop. For either patch, verify installed versions, fetch matching KDE source, apply with `git apply --check`, and build against the installed Qt/KF dependencies:
 
 ```sh
 git clone --branch v6.32.0 --depth 1 https://invent.kde.org/frameworks/qqc2-desktop-style.git

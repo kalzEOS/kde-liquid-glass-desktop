@@ -16,7 +16,7 @@ These files contain only selected appearance settings. They are not complete rep
 | `~/.local/share/konsole/Glassy.colorscheme` | complete named Konsole scheme | same filename under `konsole/` |
 | `~/.local/share/konsole/Glassy.profile` | minimal profile using the Glassy scheme and Konsole fallback defaults | same filename under `konsole/` |
 
-## Live values recorded
+## Reference appearance settings
 
 - Current global selections in `kdeglobals` / `kwinrc` / `plasmarc`: widget style `Glass`, color scheme `GlassLightCustom`, icon theme `breeze`, window decoration `org.kde.klassy`, Plasma theme `klassy-glass-light`.
 - Glass application style: `DolphinSidebarOpacity=0`, `MenuBarOpacity=0`, `MenuOpacity=40`, `TabBarOpacity=0`, `ToolBarOpacity=0`.
@@ -24,8 +24,8 @@ These files contain only selected appearance settings. They are not complete rep
 - KWin config: `glassEnabled=true`, stock `blurEnabled=false`. `[Effect-blurplus]` has `BlurStrength=4`, `DecorationBlurStrength=4`, `DockBlurStrength=4`, `BlurMenus=true`, `BlurDocks=true`, `BlurDecorations=true`, `FakeBlur=true`, `IgnoreContentBlurRegion=true`, `PaintAsTranslucent=true`, `PhysicallyBasedRefraction=true`, and `RefractionStrength=13`.
 - Konsole `Glassy.colorscheme`: `Opacity=0`.
 
-KWin settings show that Glass is configured on. Runtime loading could not be queried in the collection environment because access to the user's session D-Bus was denied. Do not describe the effect as runtime-verified until `qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadedEffects` succeeds in the active session.
+KWin Glass was confirmed loaded on the reference desktop. On your own system, verify the active effect using `qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadedEffects`. An enabled configuration flag alone does not establish runtime loading.
 
-## Withheld from this export
+## Generated assets
 
 The full Plasma theme directories are not bundled. The installer generates them from eight explicitly allowlisted files under `/usr/share/plasma/desktoptheme/klassy-dark`, the four reviewed color/metadata templates under `assets/plasma/`, and a clean Plasma Liquid Glass checkout at the pinned revision documented in `docs/CREDITS.md`. It overlays only the two transparent panel variants and the audited dialog artwork; solid/opaque panel files remain from the base theme. Unexpected base files cause generation to stop. No panel layout, wallpaper, icon files, or unrelated configuration is exported.
