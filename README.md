@@ -22,9 +22,7 @@ A modular KDE Plasma 6 desktop customization built around the KWin Glass composi
 
 ![KWin Glass refraction effect shown across the desktop](assets/screenshots/glass-refraction-effect-demo.png)
 
-The settings captures show the desktop's System Settings interface. The project configures KWin Glass only; other effects listed by System Settings are not installer components.
-
-The screenshots also show optional desktop choices that the installer does not provide: wallpaper, panel and dock layout, widgets, icon and cursor themes, and the selected applications. The installer provides only the components listed below and in the installation guide. It does not install or reproduce the screenshot's desktop layout or personal wallpaper.
+The screenshots here show optional desktop choices that the installer does not provide: wallpaper, panel and dock layout, widgets, icon and cursor themes, and the selected applications. The installer provides only the components listed below and in the installation guide. It does not install or reproduce the screenshot's desktop layout or personal wallpaper.
 
 ## What is included
 
